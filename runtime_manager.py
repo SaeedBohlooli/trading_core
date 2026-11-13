@@ -159,6 +159,14 @@ class RuntimeManager:
         return int(datetime.datetime.now().strftime("%H%M"))
 
     @staticmethod
+    def now_hh_mm_ss():
+        return datetime.datetime.now().strftime("%H:%M:%S")
+
+    @staticmethod
+    def now_hh_mm_ss_sss():
+        return (datetime.datetime.now().strftime("%H:%M:%S:%f")[:-3])
+
+    @staticmethod
     def now_hour():
         return int(datetime.datetime.now().strftime("%H"))
 
