@@ -97,7 +97,8 @@ class DataSaverManager:
                     continue
 
                 logger.info("[DataSaverManager] Running save_dfs_from_trading_ledger ...")
-                self.save_dfs_from_trading_ledger()
+                # run in a worker thread: the csv/tabulate writing takes 5+ s and would freeze the engine loop
+                await asyncio.to_thread(self.save_dfs_from_trading_ledger)
                 logger.info("[DataSaverManager] Finished save_dfs_from_trading_ledger ...")
 
                 logger.info("DataSaverManager] Running save_once ...")
@@ -118,8 +119,10 @@ class DataSaverManager:
                 await asyncio.sleep(interval_sec)
 
     def save_dfs_from_trading_ledger(self):
+        # the readable -txt.csv copy is heavy to build, so rebuild it only every 30 min; the csv itself is saved every minute
+        save_tabular = RuntimeManager.is_due("SAVE_LEDGER_TABULAR", interval_sec=30 * 60)
         for df_stat in TradingLedger.get_all_dataframe_stats():
             df_name = df_stat['name']
             df = TradingLedger.get_dataframe(df_name)
             logger.info(f"[DataSaverManager] Saving from TradingLedger {df_name} ...")
-            FileManager.save_my_df(df, df_name, mode='a', drop_duplicates=True, save_tabular=True, min_interval_sec=60)
+            FileManager.save_my_df(df, df_name, mode='a', drop_duplicates=True, save_tabular=save_tabular, min_interval_sec=60)
