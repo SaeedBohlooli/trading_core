@@ -1,5 +1,7 @@
 import datetime
+import glob
 import logging
+import os
 from trading_core.file_manager import FileManager
 from trading_core.config_manager import ConfigManager
 from trading_utils import config_utils
@@ -31,6 +33,9 @@ class RuntimeManager:
         self.portfolio_id = boot.portfolio_id
         self.app_config = boot.app_config
         self.application_state = boot.application_state
+        # Modification times of all config files seen at the last load (kept in memory only).
+        # None at startup, so the first reload_config() always loads from disk.
+        self._config_signature = None
 
     @classmethod
     def is_due(
@@ -105,7 +110,14 @@ class RuntimeManager:
     # CONFIG HANDLING
     # -------------------------------------------------------
     def reload_config(self):
-        """Reload config for this portfolio_id."""
+        """Reload config for this portfolio_id, only if a config file changed since the last load."""
+        # Signature = (path, modification time) of every yaml in the configs folder
+        # (includes the .local.yaml files and the runtime file written by the UI).
+        signature = tuple(sorted((f, os.path.getmtime(f)) for f in glob.glob('../configs/*.yaml')))
+        if signature == self._config_signature:
+            return self.app_config  # nothing changed, skip parsing the yaml files (~0.5 s)
+        self._config_signature = signature
+
         logger.info(f"[reload_config] Reloading config for portfolio {self.portfolio_id}")
         load_started_at = time.perf_counter()
         self.app_config = ConfigManager.load(self.portfolio_id)
