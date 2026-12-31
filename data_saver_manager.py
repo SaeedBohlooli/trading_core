@@ -119,8 +119,9 @@ class DataSaverManager:
                 await asyncio.sleep(interval_sec)
 
     def save_dfs_from_trading_ledger(self):
-        # the readable -txt.csv copy is heavy to build, so rebuild it only every 30 min; the csv itself is saved every minute
-        save_tabular = RuntimeManager.is_due("SAVE_LEDGER_TABULAR", interval_sec=30 * 60)
+        # the readable -txt.csv copy is heavy to build (~500 MB, slowed the engine ~5x after 14:00 on 12-30),
+        # so build it once a day after the close; the csv itself is saved every minute
+        save_tabular = RuntimeManager.is_due("SAVE_LEDGER_TABULAR", interval_sec=1 * 3600, min_time_hhmm=1600)
         for df_stat in TradingLedger.get_all_dataframe_stats():
             df_name = df_stat['name']
             df = TradingLedger.get_dataframe(df_name)
